@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Image Enhancement — Before / After</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #171a21;
+      --text: #e8eaed;
+      --muted: #9aa3b2;
+      --line: #3d4656;
+      --accent: #6ea8fe;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 1rem;
+    }
+    h1 { margin: 0 0 0.35rem; font-size: 1.6rem; font-weight: 650; }
+    header p { margin: 0; color: var(--muted); }
+    main {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 0 1.25rem 3rem;
+      display: grid;
+      gap: 2rem;
+    }
+    section {
+      background: var(--panel);
+      border: 1px solid #232833;
+      border-radius: 14px;
+      padding: 1rem 1rem 1.15rem;
+    }
+    h2 {
+      margin: 0 0 0.75rem;
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+    .meta {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin: -0.35rem 0 0.85rem;
+    }
+    .compare {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      border-radius: 10px;
+      user-select: none;
+      touch-action: none;
+      background: #000;
+      cursor: ew-resize;
+    }
+    .compare img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 70vh;
+      object-fit: contain;
+      pointer-events: none;
+    }
+    .compare .overlay {
+      position: absolute;
+      inset: 0;
+      width: 50%;
+      overflow: hidden;
+      border-right: 2px solid rgba(255,255,255,0.85);
+    }
+    .compare .overlay img {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: var(--full-width, 100%);
+      max-width: none;
+      object-fit: cover;
+      object-position: left center;
+    }
+    .compare .handle {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 0;
+      z-index: 2;
+    }
+    .compare .handle::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 42px;
+      height: 42px;
+      margin: -21px 0 0 -21px;
+      border-radius: 999px;
+      background: rgba(15,17,21,0.75);
+      border: 2px solid #fff;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.35);
+    }
+    .compare .handle::after {
+      content: "⟷";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 16px;
+      color: #fff;
+    }
+    .labels {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 0.65rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .labels span {
+      background: #222733;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+    }
+    footer {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 0 1.25rem 2.5rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Image Enhancement Comparison</h1>
+    <p>Drag the handle to compare Before (blur / degraded) and After (enhanced). Works offline.</p>
+  </header>
+  <main id="gallery"></main>
+  <footer>
+    Static side-by-side previews: <a href="../README.md">README</a> · Assets: <code>docs/compare-assets/</code>
+  </footer>
+  <script>
+    const scenes = [
+      {
+        id: "01-product-Images",
+        title: "Product Images",
+        scenario: "Soft catalog / e-commerce product photo with Gaussian blur and salt-and-pepper (impulse) noise.",
+        result: "Sharper edges, cleaner surfaces, and clearer product detail for store listings.",
+      },
+      {
+        id: "02-screenshots",
+        title: "Screenshots",
+        scenario: "Phone-captured screen shot with slight blur and Laplacian noise that softens UI text and charts.",
+        result: "Crisper interface text, cleaner chart lines, and more readable dashboard details.",
+      },
+      {
+        id: "03-digital-graphics",
+        title: "Digital Graphics",
+        scenario: "Creative graphic asset hit by motion blur and Gaussian noise, as if resized or poorly exported.",
+        result: "Restored shape edges, stronger color separation, and clearer geometric detail.",
+      },
+      {
+        id: "04-illustrations",
+        title: "Illustrations",
+        scenario: "Soft, low-detail illustration with strong Gaussian blur and Poisson noise.",
+        result: "Recovered brush texture, cleaner outlines, and more defined landscape detail.",
+      },
+      {
+        id: "05-social-media",
+        title: "Social Media Images",
+        scenario: "Casual phone photo with soft focus and multiplicative grain typical of social feeds.",
+        result: "Improved clarity and contrast while keeping a natural lifestyle look for sharing.",
+      },
+      {
+        id: "06-portraits-photos",
+        title: "Portraits and Photos",
+        scenario: "Everyday portrait with Gaussian blur and uniform noise that softens facial detail.",
+        result: "Clearer facial features and textures with a more natural, snapshot-quality recovery.",
+      },
+      {
+        id: "13_original",
+        title: "Fix Blurry Text",
+        scenario: "Document / text region that is soft and hard to read.",
+        result: "Sharper glyphs and higher text contrast so characters become readable again.",
+      },
+      {
+        id: "wiki-media-commons",
+        title: "Recover Severe Motion Blur",
+        scenario: "Photo heavily degraded by strong camera or subject motion blur.",
+        result: "Restored subject structure and edge definition from an otherwise smeared frame.",
+      },
+    ];
+
+    const gallery = document.getElementById("gallery");
+
+    for (const scene of scenes) {
+      const section = document.createElement("section");
+      section.innerHTML = `
+        <h2>${scene.title}</h2>
+        <p class="meta"><strong>Scenario:</strong> ${scene.scenario}<br /><strong>Result:</strong> ${scene.result}</p>
+        <div class="compare" data-pos="50" aria-label="${scene.title} before after slider">
+          <img class="base" src="compare-assets/${scene.id}-after.jpg" alt="${scene.title} after" />
+          <div class="overlay">
+            <img src="compare-assets/${scene.id}-before.jpg" alt="${scene.title} before" />
+          </div>
+          <div class="handle"></div>
+        </div>
+        <div class="labels"><span>Before</span><span>After</span></div>
+      `;
+      gallery.appendChild(section);
+    }
+
+    function setPos(el, percent) {
+      const p = Math.min(100, Math.max(0, percent));
+      el.dataset.pos = String(p);
+      const overlay = el.querySelector(".overlay");
+      const handle = el.querySelector(".handle");
+      overlay.style.width = p + "%";
+      handle.style.left = p + "%";
+    }
+
+    function syncWidths() {
+      document.querySelectorAll(".compare").forEach((el) => {
+        const base = el.querySelector(".base");
+        const overlayImg = el.querySelector(".overlay img");
+        el.style.setProperty("--full-width", base.clientWidth + "px");
+        overlayImg.style.width = base.clientWidth + "px";
+        overlayImg.style.height = base.clientHeight + "px";
+        setPos(el, Number(el.dataset.pos || 50));
+      });
+    }
+
+    function bind(el) {
+      let dragging = false;
+      const move = (clientX) => {
+        const rect = el.getBoundingClientRect();
+        setPos(el, ((clientX - rect.left) / rect.width) * 100);
+      };
+      el.addEventListener("pointerdown", (e) => {
+        dragging = true;
+        el.setPointerCapture(e.pointerId);
+        move(e.clientX);
+      });
+      el.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        move(e.clientX);
+      });
+      el.addEventListener("pointerup", () => { dragging = false; });
+      el.addEventListener("pointercancel", () => { dragging = false; });
+    }
+
+    window.addEventListener("load", () => {
+      document.querySelectorAll(".compare").forEach(bind);
+      syncWidths();
+    });
+    window.addEventListener("resize", syncWidths);
+  </script>
+</body>
+</html>
